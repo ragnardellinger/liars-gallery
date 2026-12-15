@@ -365,18 +365,18 @@ function drawCracks(ctx) {
   const points = G.crackPoints.length ? G.crackPoints
     : Array.from({ length: G.cracks }, (_, i) => [{x:118,y:74},{x:452,y:356},{x:286,y:190}][i]);
   points.slice(0, 3).forEach((point, index) => {
-    const reach = 92 + index * 46;
+    const reach = 44 + index * 15;
     const rng = (() => { let a = (point.x * 73856093 ^ point.y * 19349663 ^ (index + 1) * 83492791) >>> 0;
       return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a);
         t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })();
-    for (const [color, width, offset] of [["rgba(8,4,18,.88)", 3.2, 1.2], ["rgba(235,248,255,.96)", 1.6, 0]]) {
+    for (const [color, width, offset] of [["rgba(8,4,18,.55)", 2.0, 0.8], ["rgba(235,248,255,.75)", 1.0, 0]]) {
       ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = "round"; ctx.lineJoin = "round";
-      ctx.shadowColor = "rgba(190,230,255,.8)"; ctx.shadowBlur = offset ? 0 : 5;
+      ctx.shadowColor = "rgba(190,230,255,.8)"; ctx.shadowBlur = offset ? 0 : 2;
       const local = (() => { let a = (point.x * 73856093 ^ point.y * 19349663 ^ (index + 1) * 83492791) >>> 0;
         return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a);
           t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })();
-      for (let arm = 0; arm < 10; arm++) {
-        let angle = (arm / 10) * Math.PI * 2 + local() * .28;
+      for (let arm = 0; arm < 7; arm++) {
+        let angle = (arm / 7) * Math.PI * 2 + local() * .28;
         let x = point.x + offset, y = point.y + offset;
         const length = reach * (.55 + local() * .65);
         ctx.beginPath(); ctx.moveTo(x, y);
@@ -387,14 +387,14 @@ function drawCracks(ctx) {
           if (step === 2 || step === 4) {
             const branch = angle + (local() < .5 ? -1 : 1) * (.55 + local() * .5);
             ctx.moveTo(x, y);
-            ctx.lineTo(x + Math.cos(branch) * (22 + local() * 34), y + Math.sin(branch) * (22 + local() * 34));
+            ctx.lineTo(x + Math.cos(branch) * (10 + local() * 16), y + Math.sin(branch) * (10 + local() * 16));
             ctx.moveTo(x, y);
           }
         }
         ctx.stroke();
       }
       // concentric fracture rings around the impact
-      for (const r of [15, 32, 54 + index * 14]) {
+      for (const r of [9, 18, 28 + index * 7]) {
         ctx.beginPath();
         for (let i = 0; i <= 14; i++) {
           const a = (i / 14) * Math.PI * 2, rr = r * (.78 + ((i * 37 + index * 13) % 10) / 24);
@@ -407,7 +407,7 @@ function drawCracks(ctx) {
     }
     ctx.save();
     ctx.fillStyle = "rgba(240,250,255,.95)";
-    ctx.beginPath(); ctx.arc(point.x, point.y, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(point.x, point.y, 3, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   });
 }
@@ -540,18 +540,18 @@ document.querySelectorAll("#modes .mode").forEach((button) =>
 // ---- screenshot states: real game states, dealt deterministically ---------
 function applyShot() {
   if (SHOT === "play") {
-    loadScene(17); // Saffron Bazaar: dense street, mid-hunt, glass already cracking
-    G.lies.slice(0, 5).forEach((lie) => { lie.found = true; });
-    G.score = 2480; G.streak = 5; G.bestStreak = 5; G.cracks = 2; G.hints = 2;
-    G.crackPoints = [{ x: 112, y: 82 }, { x: 468, y: 348 }];
-    G.secondsLeft = 118; G.secondsTotal = 208;
+    loadScene(1); // Night Market: the cleanest, most legible twin, mid-hunt
+    G.lies.slice(0, 4).forEach((lie) => { lie.found = true; });
+    G.score = 1840; G.streak = 4; G.bestStreak = 4; G.cracks = 1; G.hints = 2;
+    G.crackPoints = [{ x: 64, y: 62 }];
+    G.secondsLeft = 72; G.secondsTotal = 144;
     G.reticle = { x: 392, y: 168, side: "right", visible: true };
-    toast("✗ Wrong guess — both paintings crack · 2/3", 60000);
+    toast("✓ Recolored! +275 · 5 lies left", 60000);
   } else if (SHOT === "boss") {
     loadScene("boss");
     G.lies.slice(0, 8).forEach((lie) => { lie.found = true; });
-    G.score = 4860; G.streak = 8; G.bestStreak = 8; G.cracks = 2; G.hints = 2;
-    G.crackPoints = [{ x: 96, y: 360 }, { x: 478, y: 76 }];
+    G.score = 4860; G.streak = 8; G.bestStreak = 8; G.cracks = 1; G.hints = 2;
+    G.crackPoints = [{ x: 70, y: 366 }];
     G.secondsLeft = 226; G.secondsTotal = 384;
     toast("👑 Boss canvas — 16 lies still hiding", 60000);
   } else if (SHOT === "gallery") {
@@ -562,8 +562,8 @@ function applyShot() {
     G.mode = "blitz"; syncModes();
     loadScene(14); // Moonlit Reef under the 90-second clock, magnifier raised
     G.lies.slice(0, 5).forEach((lie) => { lie.found = true; });
-    G.score = 3920; G.streak = 5; G.bestStreak = 9; G.cracks = 1; G.hints = 1;
-    G.crackPoints = [{ x: 86, y: 78 }];
+    G.score = 3920; G.streak = 5; G.bestStreak = 9; G.cracks = 0; G.hints = 1;
+    G.crackPoints = [];
     G.secondsLeft = 47; G.secondsTotal = 90; G.scenesCleared = 2;
     G.mouse = { x: 438, y: 176, side: "right", magnify: true };
     toast("⚡ Blitz — 2 paintings cleared · 47s left", 60000);

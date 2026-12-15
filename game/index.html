@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liar's Gallery — 12 scenes, 132 lies, one boss canvas</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <header id="masthead">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"><span></span><span></span></div>
+      <div>
+        <h1>LIAR'S GALLERY</h1>
+        <p class="tagline">Every twin painting hides its lies. Find them before the frame cracks.</p>
+      </div>
+    </div>
+    <div class="volume" aria-label="Game contents">
+      <b>12</b> scenes <i>·</i> <b>132</b> lies <i>·</i> <b>20</b>-lie boss <i>·</i> <b>4</b> modes
+    </div>
+  </header>
+
+  <section id="hud" aria-label="Game status">
+    <div class="hud-cell scene-cell">
+      <span class="hud-label" id="scene-kicker">SCENE 2 OF 12</span>
+      <strong id="scene-name">Night Market</strong>
+    </div>
+    <div class="hud-cell counter-cell">
+      <span class="hud-label">LIES REMAINING</span>
+      <strong id="counter">5 LEFT</strong>
+      <span id="found-pips" aria-hidden="true"></span>
+    </div>
+    <div class="hud-cell timer-cell">
+      <span class="hud-label">TIME <b id="clock">1:12</b></span>
+      <div id="timer-track"><div id="timer-fill"></div></div>
+      <span class="hud-sub" id="timer-note">misclick −5s · 3 cracks ruin the canvas</span>
+    </div>
+    <div class="hud-cell">
+      <span class="hud-label">SCORE</span>
+      <strong id="score">0</strong>
+    </div>
+    <div class="hud-cell">
+      <span class="hud-label">STREAK</span>
+      <strong id="streak">×0</strong>
+    </div>
+    <div class="hud-cell">
+      <span class="hud-label">FRAME</span>
+      <strong id="cracks" aria-label="frame cracks">◇◇◇</strong>
+    </div>
+    <button id="hint-btn" type="button">🔍 Hint <span id="hints-left">3</span><small>H key · −150</small></button>
+  </section>
+
+  <main id="stage">
+    <figure class="panel-frame" id="frame-left">
+      <figcaption><span class="plate">ORIGINAL</span><span class="plate-sub">the honest twin</span></figcaption>
+      <canvas id="panel-left" width="560" height="430" tabindex="0" aria-label="Original picture. Click a difference, or use arrow keys and Enter."></canvas>
+    </figure>
+    <div id="versus" aria-hidden="true"><span>VS</span><small>spot<br>the lie</small></div>
+    <figure class="panel-frame liar" id="frame-right">
+      <figcaption><span class="plate">THE LIE</span><span class="plate-sub">one of these is not like the other</span></figcaption>
+      <canvas id="panel-right" width="560" height="430" tabindex="0" aria-label="Altered picture. Click a difference, or use arrow keys and Enter."></canvas>
+    </figure>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <div id="overlay" hidden></div>
+  </main>
+
+  <footer id="controls">
+    <nav id="modes" aria-label="Modes">
+      <button type="button" data-mode="campaign" class="mode active">🖼 Campaign</button>
+      <button type="button" data-mode="blitz" class="mode">⚡ Blitz 90s</button>
+      <button type="button" data-mode="daily" class="mode">☀ Daily Twin</button>
+      <button type="button" data-mode="zen" class="mode">🍃 Zen</button>
+      <button type="button" id="gallery-btn">🏛 Gallery map</button>
+      <button type="button" id="boss-btn">👑 Boss canvas</button>
+    </nav>
+    <div id="progress" aria-label="Campaign progress"></div>
+    <p id="keys">Click either twin · <b>←↑↓→</b> move reticle · <b>Enter</b> mark · <b>H</b> hint · hold <b>Space</b> magnifier · <b>N</b> next scene</p>
+  </footer>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

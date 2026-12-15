@@ -102,10 +102,78 @@ export function paintBackdrop(ctx, painting, t) {
       ctx.stroke();
     }
   }
+  paintAtmosphere(ctx, painting, t);
   // vignette so the twins read as paintings, not diagrams
   const v = ctx.createRadialGradient(PANEL_W / 2, PANEL_H / 2, PANEL_H * 0.42, PANEL_W / 2, PANEL_H / 2, PANEL_H * 0.95);
   v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(8,4,20,.38)");
   ctx.fillStyle = v; ctx.fillRect(0, 0, PANEL_W, PANEL_H);
+}
+
+// Deterministic set dressing shared by both twins: festoon lights and
+// awnings in towns, tree lines and paths outdoors, bubbles underwater,
+// picture rails indoors. This is the painted world the lies hide inside.
+function paintAtmosphere(ctx, painting, t) {
+  const { scene, seed, groundY } = painting;
+  const rng = makeRng(seed + 101);
+  const kind = scene.backdrop;
+  ctx.save();
+  // broad visible brushwork in the sky
+  for (let i = 0; i < 34; i++) {
+    ctx.strokeStyle = i % 2 ? "rgba(255,255,255,.055)" : "rgba(0,0,0,.07)";
+    ctx.lineWidth = 5 + rng() * 8; ctx.lineCap = "round";
+    const y = 14 + rng() * (groundY - 30), x = rng() * PANEL_W;
+    ctx.beginPath(); ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + 38, y - 8 + rng() * 16, x + 82 + rng() * 60, y + (rng() - .5) * 14); ctx.stroke();
+  }
+  if (kind === "city") {
+    // three catenary strings of festival bulbs across the street
+    for (let row = 0; row < 3; row++) {
+      const y0 = 42 + row * 58, sag = 30 + row * 7;
+      ctx.strokeStyle = "rgba(10,6,24,.75)"; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(-8, y0);
+      ctx.quadraticCurveTo(PANEL_W / 2, y0 + sag * 2, PANEL_W + 8, y0 - 8); ctx.stroke();
+      for (let i = 1; i < 15; i++) {
+        const u = i / 15, x = u * PANEL_W;
+        const y = (1-u)*(1-u)*y0 + 2*(1-u)*u*(y0+sag*2) + u*u*(y0-8);
+        const c = scene.accents[(i + row * 2) % scene.accents.length];
+        glow(ctx, x, y + 8, 17, "rgba(255,205,110,.32)");
+        circle(ctx, x, y + 8, 5.2, c);
+      }
+    }
+    // cobbled street in perspective
+    ctx.strokeStyle = "rgba(255,235,200,.16)"; ctx.lineWidth = 2;
+    for (let i = 0; i < 6; i++) { const y=groundY+38+i*16; ctx.beginPath(); ctx.moveTo(0,y); ctx.quadraticCurveTo(PANEL_W/2,y+8,PANEL_W,y); ctx.stroke(); }
+    for (let x = -80; x < PANEL_W + 80; x += 54) { ctx.beginPath(); ctx.moveTo(PANEL_W/2+(x-PANEL_W/2)*.45,groundY+24); ctx.lineTo(x,PANEL_H); ctx.stroke(); }
+  } else if (kind === "shelves") {
+    // gilded picture rails, sconces and a patterned carpet
+    for (const x of [70, 210, 350, 490]) {
+      glow(ctx, x, 34, 42, "rgba(255,205,110,.35)");
+      ctx.strokeStyle="#e8b64c"; ctx.lineWidth=3;
+      ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,24); ctx.stroke();
+      circle(ctx,x,34,8,"#ffe98a");
+    }
+    ctx.fillStyle="rgba(120,24,48,.55)"; ctx.fillRect(34,groundY+34,PANEL_W-68,PANEL_H-groundY-42);
+    ctx.strokeStyle="rgba(255,217,122,.65)"; ctx.lineWidth=2.4; ctx.strokeRect(46,groundY+42,PANEL_W-92,PANEL_H-groundY-58);
+    for (let x=76;x<PANEL_W-50;x+=44) { ctx.save(); ctx.translate(x,groundY+72); ctx.rotate(Math.PI/4); ctx.strokeRect(-9,-9,18,18); ctx.restore(); }
+  } else if (kind === "reef" || kind === "sea") {
+    // god rays, bubbles and distant silhouettes
+    for (let i=0;i<6;i++) { const x=40+i*96+rng()*30; const g=ctx.createLinearGradient(x,0,x+70,PANEL_H); g.addColorStop(0,"rgba(190,245,255,.16)"); g.addColorStop(1,"rgba(190,245,255,0)"); ctx.fillStyle=g; ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x+34,0); ctx.lineTo(x+110,PANEL_H); ctx.lineTo(x+30,PANEL_H); ctx.closePath(); ctx.fill(); }
+    ctx.strokeStyle="rgba(220,250,255,.55)"; ctx.lineWidth=1.7;
+    for (let i=0;i<42;i++) { const x=rng()*PANEL_W,y=rng()*PANEL_H,r=2+rng()*6; ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.stroke(); }
+  } else {
+    // layered tree line, a winding path and grass strokes
+    for (let x=-10;x<PANEL_W+20;x+=34) {
+      const h=42+rng()*48, y=groundY+18;
+      ctx.fillStyle=scene.mid; ctx.beginPath(); ctx.moveTo(x-18,y); ctx.lineTo(x,y-h); ctx.lineTo(x+18,y); ctx.closePath(); ctx.fill();
+      ctx.fillRect(x-2.5,y-8,5,12);
+    }
+    ctx.fillStyle="rgba(240,220,180,.28)"; ctx.beginPath();
+    ctx.moveTo(PANEL_W*.43,groundY+24); ctx.quadraticCurveTo(PANEL_W*.56,groundY+66,PANEL_W*.38,PANEL_H);
+    ctx.lineTo(PANEL_W*.68,PANEL_H); ctx.quadraticCurveTo(PANEL_W*.62,groundY+62,PANEL_W*.54,groundY+24); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle="rgba(255,255,255,.2)"; ctx.lineWidth=1.6;
+    for (let i=0;i<90;i++) { const x=rng()*PANEL_W,y=groundY+30+rng()*(PANEL_H-groundY-36); ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+(rng()-.5)*8,y-7-rng()*8); ctx.stroke(); }
+  }
+  ctx.restore();
 }
 
 // ---- props ---------------------------------------------------------------
@@ -430,7 +498,15 @@ export function paintProp(ctx, prop, t) {
   const painter = PAINTERS[prop.type] || PAINTERS.dot;
   ctx.save();
   ctx.translate(prop.x, prop.y);
-  ctx.scale(prop.flip * prop.s, prop.s);
+  if (prop.alpha) ctx.globalAlpha = prop.alpha;
+  if (prop.halo) {
+    glow(ctx, 0, 0, 58 * prop.s, "rgba(255,205,80,.55)");
+    ctx.strokeStyle = "#ffd97a"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(0, 0, 40 * prop.s, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,246,218,.9)"; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.arc(0, 0, 46 * prop.s, 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.scale(prop.flip * prop.s, (prop.upend ? -1 : 1) * prop.s);
   // soft ground shadow for floor cast
   if (prop.layer === 2) {
     ctx.fillStyle = "rgba(0,0,0,.28)";

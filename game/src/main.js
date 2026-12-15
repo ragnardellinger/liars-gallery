@@ -3,7 +3,7 @@
 // the mercy ink coming: every 40 seconds the remaining lies shimmer once,
 // so a hunt never truly stalls.
 
-import { SCENES, BOSS, PANEL_W, PANEL_H, buildPainting, hashSeed } from "./scenes.js";
+import { SCENES, BOSS, WINGS, PANEL_W, PANEL_H, buildPainting, hashSeed } from "./scenes.js";
 import { paintPanel } from "./paint.js";
 import { dealLies, lieAt, LIE_TYPES } from "./differences.js";
 import { MODES, dailySceneIndex, dailySeed, loadProgress, saveProgress, starRating } from "./state.js";
@@ -22,7 +22,7 @@ const G = {
   reticle: { x: PANEL_W / 2, y: PANEL_H / 2, side: "right", visible: false },
   mouse: { x: 0, y: 0, side: null, magnify: false },
   flashes: [], hintPulse: null, mercyAt: 40, elapsed: 0, lastTickSecond: -1,
-  scenesCleared: 0, progress: loadProgress(), startedAt: 0,
+  scenesCleared: 0, progress: loadProgress(), startedAt: 0, crackPoints: [],
 };
 
 function sceneSeed(index) {
@@ -32,13 +32,13 @@ function sceneSeed(index) {
 
 function loadScene(index, keepClock = false) {
   G.sceneIndex = index;
-  const scene = index === "boss" ? BOSS : SCENES[((index % 12) + 12) % 12];
+  const scene = index === "boss" ? BOSS : SCENES[((index % SCENES.length) + SCENES.length) % SCENES.length];
   const seed = sceneSeed(index);
-  G.painting = buildPainting(scene, seed, index === "boss" ? 1.35 : 1);
+  G.painting = buildPainting(scene, seed, index === "boss" ? 1.5 : 1);
   const dealt = dealLies(G.painting, scene.lies, seed);
   G.rightProps = dealt.rightProps;
   G.lies = dealt.lies;
-  G.cracks = 0; G.hintsUsed = 0; G.flashes = []; G.hintPulse = null;
+  G.cracks = 0; G.crackPoints = []; G.hintsUsed = 0; G.flashes = []; G.hintPulse = null;
   G.elapsed = 0; G.mercyAt = 40; G.finished = false; G.playing = true;
   const mode = MODES[G.mode];
   G.hints = mode.hints;
@@ -49,7 +49,7 @@ function loadScene(index, keepClock = false) {
   }
   hideOverlay();
   syncHud();
-  toast(index === "boss" ? "👑 THE BOSS CANVAS — 20 LIES" : `${scene.name} — ${scene.lies} lies`, 1400);
+  toast(index === "boss" ? "👑 THE BOSS CANVAS — 24 LIES" : `${scene.name} — ${scene.lies} lies`, 1400);
 }
 
 function remaining() { return G.lies.filter((l) => !l.found).length; }
@@ -58,9 +58,9 @@ function foundCount() { return G.lies.length - remaining(); }
 function syncHud() {
   const scene = G.painting.scene;
   $("scene-kicker").textContent = G.sceneIndex === "boss"
-    ? "BOSS CANVAS · 20 LIES"
+    ? "BOSS CANVAS · 24 LIES · BOTH PANES CRACK"
     : G.mode === "daily" ? "DAILY TWIN · SAME FOR EVERYONE TODAY"
-    : `SCENE ${G.sceneIndex + 1} OF 12 · ${MODES[G.mode].label.toUpperCase()}`;
+    : `${WINGS[Math.floor(G.sceneIndex / 6)].toUpperCase()} · ${G.sceneIndex + 1}/24 · ${MODES[G.mode].label.toUpperCase()}`;
   $("scene-name").textContent = scene.name;
   $("counter").textContent = `${remaining()} LEFT`;
   $("found-pips").textContent = "●".repeat(foundCount()) + "○".repeat(remaining());
@@ -79,7 +79,7 @@ function syncHud() {
   $("timer-note").textContent = G.mode === "zen"
     ? "no clock, no cracks — just looking"
     : G.mode === "blitz" ? "one 90s clock across every scene · misclick −5s"
-    : "misclick −5s · 3 cracks ruin the canvas · mercy shimmer every 40s";
+    : "wrong guess cracks BOTH paintings · −5s · 3 cracks ruin them";
   const progress = $("progress");
   progress.innerHTML = "<span>Gallery</span>";
   SCENES.forEach((s, i) => {
@@ -90,7 +90,7 @@ function syncHud() {
     progress.appendChild(dot);
   });
   const label = document.createElement("span");
-  label.textContent = `${Object.keys(G.progress.stars).length}/12 hung · best ${G.progress.best.toLocaleString("en-US")}`;
+  label.textContent = `${Object.keys(G.progress.stars).length}/24 hung · best ${G.progress.best.toLocaleString("en-US")}`;
   progress.appendChild(label);
 }
 
@@ -127,7 +127,7 @@ function markAt(x, y, side) {
     G.streak = 0;
     G.score = Math.max(0, G.score - 100);
     if (G.mode !== "zen") G.secondsLeft = Math.max(0, G.secondsLeft - 5);
-    if (MODES[G.mode].cracksRuin) G.cracks++;
+    if (MODES[G.mode].cracksRuin) { G.cracks++; G.crackPoints.push({ x, y }); }
     G.flashes.push({ x, y, r: 22, kind: "miss", born: performance.now() });
     sounds.misclick();
     const frame = $(side === "left" ? "frame-left" : "frame-right");
@@ -169,7 +169,7 @@ function completeScene() {
   if (G.mode === "blitz") {
     toast(`⚡ Scene cleared! +${timeBonus} time bonus — next painting…`, 1300);
     syncHud();
-    setTimeout(() => { if (G.secondsLeft > 0) loadScene((G.sceneIndex + 1) % 12, true); }, 1350);
+    setTimeout(() => { if (G.secondsLeft > 0) loadScene((G.sceneIndex + 1) % SCENES.length, true); }, 1350);
     return;
   }
   const stars = starRating({
@@ -182,7 +182,7 @@ function completeScene() {
   G.progress.best = Math.max(G.progress.best, G.score);
   saveProgress(G.progress);
   const isBoss = G.sceneIndex === "boss";
-  const nextIndex = isBoss ? 0 : (G.sceneIndex + 1) % 12;
+  const nextIndex = isBoss ? 0 : (G.sceneIndex + 1) % SCENES.length;
   showOverlay(`
     <div class="sheet">
       <h2>${isBoss ? "👑 BOSS CANVAS HONEST AT LAST" : "🖼 PAINTING RESTORED"}</h2>
@@ -193,11 +193,11 @@ function completeScene() {
         <div class="stat"><b>×${G.bestStreak}</b><span>BEST STREAK</span></div>
         <div class="stat"><b>${G.cracks}/3</b><span>FRAME CRACKS</span></div>
         <div class="stat"><b>+${timeBonus}</b><span>TIME BONUS</span></div>
-        <div class="stat"><b>${Object.keys(G.progress.stars).length}/12</b><span>SCENES HUNG</span></div>
+        <div class="stat"><b>${Object.keys(G.progress.stars).length}/24</b><span>SCENES HUNG</span></div>
       </div>
       <button class="big-btn" id="ov-next">${isBoss ? "Back to Scene 1" : `Next: ${SCENES[nextIndex].name} →`}</button>
       <button class="big-btn ghost" id="ov-gallery">🏛 Gallery map</button>
-      ${!isBoss && G.sceneIndex === 11 ? '<button class="big-btn" id="ov-boss">👑 Face the boss canvas</button>' : ""}
+      ${!isBoss && G.sceneIndex === SCENES.length - 1 ? '<button class="big-btn" id="ov-boss">👑 Face the boss canvas</button>' : ""}
     </div>`);
   $("ov-next").addEventListener("click", () => loadScene(nextIndex));
   $("ov-gallery").addEventListener("click", showGallery);
@@ -252,25 +252,33 @@ function showGallery() {
   G.playing = false;
   const cards = SCENES.map((scene, i) => `
     <button class="scene-card" data-scene="${i}">
-      <span class="num">SCENE ${i + 1}</span>
+      <canvas class="thumb" data-thumb="${i}" width="176" height="92" aria-hidden="true"></canvas>
+      <span class="num">${i + 1} · ${WINGS[Math.floor(i / 6)]}</span>
       <span class="name">${scene.name}</span>
-      <span class="meta">${scene.lies} lies · ${scene.lies * 16}s</span><br>
+      <span class="meta">${scene.lies} lies</span>
       <span class="card-stars">${"★".repeat(G.progress.stars[i] || 0)}${"☆".repeat(3 - (G.progress.stars[i] || 0))}</span>
     </button>`).join("");
   showOverlay(`
-    <div class="sheet">
+    <div class="sheet gallery-sheet">
       <h2>🏛 THE GALLERY MAP</h2>
-      <p class="sub">12 scenes · 132 lies · 6 lie types — vanished, recolored, resized, moved, mirrored, appeared.
-      Hang them all, then face the boss.</p>
+      <p class="sub">24 scenes in 4 wings · 312 differences · 9 lie types — vanished, recolored, resized, moved,
+      mirrored, appeared, faded, gilded, upended. Every wrong guess cracks both paintings.</p>
       <div class="gallery-grid">${cards}
         <button class="scene-card boss" data-scene="boss">
           <span class="num">FINAL CANVAS</span>
-          <span class="name">👑 ${BOSS.name}</span>
-          <span class="meta">20 lies · every trick at once · denser than any scene</span>
+          <span class="name">👑 ${BOSS.name} — 24 lies, every trick at once</span>
         </button>
       </div>
-      <button class="big-btn ghost" id="ov-close" style="margin-top:16px">← Back to the painting</button>
+      <button class="big-btn ghost" id="ov-close">← Back to the painting</button>
     </div>`);
+  // Real miniature renders of each painting's own code, not placeholder art.
+  document.querySelectorAll("canvas[data-thumb]").forEach((canvas) => {
+    const i = Number(canvas.dataset.thumb);
+    const painting = buildPainting(SCENES[i], hashSeed(`liars-gallery-${i}-${params.get("seed") || "ryu"}`));
+    const ctx = canvas.getContext("2d");
+    ctx.scale(canvas.width / PANEL_W, canvas.height / PANEL_H);
+    paintPanel(ctx, painting, painting.props, 1200);
+  });
   document.querySelectorAll(".scene-card").forEach((card) =>
     card.addEventListener("click", () => {
       G.mode = "campaign"; syncModes();
@@ -351,23 +359,57 @@ function drawMarkers(ctx, t) {
 }
 
 function drawCracks(ctx) {
-  if (!G.cracks) return;
-  ctx.save();
-  ctx.strokeStyle = "rgba(20,12,30,.85)"; ctx.lineWidth = 2.2; ctx.lineCap = "round";
-  const corners = [[0, 0, 1, 1], [PANEL_W, 0, -1, 1], [0, PANEL_H, 1, -1]];
-  for (let i = 0; i < G.cracks && i < 3; i++) {
-    const [cx, cy, dx, dy] = corners[i];
-    let x = cx, y = cy;
-    ctx.beginPath(); ctx.moveTo(x, y);
-    for (let step = 0; step < 6; step++) {
-      x += dx * (14 + ((step * 37 + i * 13) % 17));
-      y += dy * (10 + ((step * 23 + i * 7) % 15));
-      ctx.lineTo(x, y);
-      ctx.moveTo(x, y); ctx.lineTo(x + dx * 16, y + dy * 4); ctx.moveTo(x, y);
+  // The hook, made physical: each wrong guess is an impact point, and the
+  // same spiderweb of glass cracks spreads across BOTH twins. Later cracks
+  // reach farther, so the third mistake visibly threatens the whole pane.
+  const points = G.crackPoints.length ? G.crackPoints
+    : Array.from({ length: G.cracks }, (_, i) => [{x:118,y:74},{x:452,y:356},{x:286,y:190}][i]);
+  points.slice(0, 3).forEach((point, index) => {
+    const reach = 92 + index * 46;
+    const rng = (() => { let a = (point.x * 73856093 ^ point.y * 19349663 ^ (index + 1) * 83492791) >>> 0;
+      return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })();
+    for (const [color, width, offset] of [["rgba(8,4,18,.88)", 3.2, 1.2], ["rgba(235,248,255,.96)", 1.6, 0]]) {
+      ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.shadowColor = "rgba(190,230,255,.8)"; ctx.shadowBlur = offset ? 0 : 5;
+      const local = (() => { let a = (point.x * 73856093 ^ point.y * 19349663 ^ (index + 1) * 83492791) >>> 0;
+        return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })();
+      for (let arm = 0; arm < 10; arm++) {
+        let angle = (arm / 10) * Math.PI * 2 + local() * .28;
+        let x = point.x + offset, y = point.y + offset;
+        const length = reach * (.55 + local() * .65);
+        ctx.beginPath(); ctx.moveTo(x, y);
+        for (let step = 0; step < 7; step++) {
+          angle += (local() - .5) * .1;
+          x += Math.cos(angle) * length / 7; y += Math.sin(angle) * length / 7;
+          ctx.lineTo(x, y);
+          if (step === 2 || step === 4) {
+            const branch = angle + (local() < .5 ? -1 : 1) * (.55 + local() * .5);
+            ctx.moveTo(x, y);
+            ctx.lineTo(x + Math.cos(branch) * (22 + local() * 34), y + Math.sin(branch) * (22 + local() * 34));
+            ctx.moveTo(x, y);
+          }
+        }
+        ctx.stroke();
+      }
+      // concentric fracture rings around the impact
+      for (const r of [15, 32, 54 + index * 14]) {
+        ctx.beginPath();
+        for (let i = 0; i <= 14; i++) {
+          const a = (i / 14) * Math.PI * 2, rr = r * (.78 + ((i * 37 + index * 13) % 10) / 24);
+          const x = point.x + offset + Math.cos(a) * rr, y = point.y + offset + Math.sin(a) * rr * .78;
+          i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
     }
-    ctx.stroke();
-  }
-  ctx.restore();
+    ctx.save();
+    ctx.fillStyle = "rgba(240,250,255,.95)";
+    ctx.beginPath(); ctx.arc(point.x, point.y, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  });
 }
 
 function drawReticle(ctx, side) {
@@ -479,7 +521,7 @@ window.addEventListener("keydown", (event) => {
     G.mouse.magnify = true;
     if (!G.mouse.side) { G.mouse.x = r.x; G.mouse.y = r.y; G.mouse.side = r.side; }
   } else if (event.key.toLowerCase() === "h") useHint();
-  else if (event.key.toLowerCase() === "n" && typeof G.sceneIndex === "number") loadScene((G.sceneIndex + 1) % 12);
+  else if (event.key.toLowerCase() === "n" && typeof G.sceneIndex === "number") loadScene((G.sceneIndex + 1) % SCENES.length);
   else if (event.key.toLowerCase() === "g") showGallery();
 });
 window.addEventListener("keyup", (event) => { if (event.key === " ") G.mouse.magnify = false; });
@@ -498,30 +540,35 @@ document.querySelectorAll("#modes .mode").forEach((button) =>
 // ---- screenshot states: real game states, dealt deterministically ---------
 function applyShot() {
   if (SHOT === "play") {
-    loadScene(1); // Night Market, mid-hunt
-    G.lies.slice(0, 4).forEach((lie) => { lie.found = true; });
-    G.score = 1840; G.streak = 4; G.bestStreak = 4; G.cracks = 1; G.hints = 2;
-    G.secondsLeft = 72; G.secondsTotal = 144;
+    loadScene(17); // Saffron Bazaar: dense street, mid-hunt, glass already cracking
+    G.lies.slice(0, 5).forEach((lie) => { lie.found = true; });
+    G.score = 2480; G.streak = 5; G.bestStreak = 5; G.cracks = 2; G.hints = 2;
+    G.crackPoints = [{ x: 112, y: 82 }, { x: 468, y: 348 }];
+    G.secondsLeft = 118; G.secondsTotal = 208;
     G.reticle = { x: 392, y: 168, side: "right", visible: true };
-    toast("✓ Recolored! +275 · 5 left", 60000);
+    toast("✗ Wrong guess — both paintings crack · 2/3", 60000);
   } else if (SHOT === "boss") {
     loadScene("boss");
-    G.lies.slice(0, 6).forEach((lie) => { lie.found = true; });
-    G.score = 3260; G.streak = 6; G.bestStreak = 6; G.cracks = 1; G.hints = 2;
-    G.secondsLeft = 168; G.secondsTotal = 320;
-    toast("👑 14 lies still hiding", 60000);
+    G.lies.slice(0, 8).forEach((lie) => { lie.found = true; });
+    G.score = 4860; G.streak = 8; G.bestStreak = 8; G.cracks = 2; G.hints = 2;
+    G.crackPoints = [{ x: 96, y: 360 }, { x: 478, y: 76 }];
+    G.secondsLeft = 226; G.secondsTotal = 384;
+    toast("👑 Boss canvas — 16 lies still hiding", 60000);
   } else if (SHOT === "gallery") {
-    loadScene(1);
-    G.progress.stars = { 0: 3, 1: 2, 2: 3, 3: 1, 4: 2 };
+    loadScene(17);
+    G.progress.stars = { 0: 3, 1: 2, 2: 3, 3: 1, 4: 2, 5: 3, 6: 2, 8: 3, 12: 2, 17: 1 };
     showGallery();
-  } else if (SHOT === "win") {
-    loadScene(1);
-    G.lies.forEach((lie) => { lie.found = true; });
-    G.score = 2615; G.streak = 9; G.bestStreak = 9; G.cracks = 1; G.hintsUsed = 1;
-    G.secondsLeft = 58; G.secondsTotal = 144;
-    completeScene();
+  } else if (SHOT === "blitz") {
+    G.mode = "blitz"; syncModes();
+    loadScene(14); // Moonlit Reef under the 90-second clock, magnifier raised
+    G.lies.slice(0, 5).forEach((lie) => { lie.found = true; });
+    G.score = 3920; G.streak = 5; G.bestStreak = 9; G.cracks = 1; G.hints = 1;
+    G.crackPoints = [{ x: 86, y: 78 }];
+    G.secondsLeft = 47; G.secondsTotal = 90; G.scenesCleared = 2;
+    G.mouse = { x: 438, y: 176, side: "right", magnify: true };
+    toast("⚡ Blitz — 2 paintings cleared · 47s left", 60000);
   }
-  G.playing = SHOT === "play" || SHOT === "boss";
+  G.playing = ["play", "boss", "blitz"].includes(SHOT);
   syncHud();
 }
 

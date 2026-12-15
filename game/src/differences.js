@@ -1,4 +1,4 @@
-// differences.js — how a painting learns to lie. Five lie types, dealt to
+// differences.js — how a painting learns to lie. Nine lie types, dealt to
 // well-spaced props so every difference is fair: visible once seen, never
 // buried under a neighbour, and spread across sky, middle and floor.
 
@@ -11,8 +11,11 @@ export const LIE_TYPES = {
   moved: { label: "Moved", verb: "something shifted" },
   mirrored: { label: "Mirrored", verb: "a pattern flipped" },
   appeared: { label: "Appeared", verb: "something appeared from nowhere" },
+  faded: { label: "Faded", verb: "the paint went pale" },
+  gilded: { label: "Gilded", verb: "someone added gold leaf" },
+  upended: { label: "Upended", verb: "something hangs upside down" },
 };
-const TYPE_CYCLE = ["vanished", "recolored", "resized", "mirrored", "moved", "appeared"];
+const TYPE_CYCLE = ["vanished", "recolored", "resized", "mirrored", "moved", "appeared", "faded", "gilded", "upended"];
 
 function clone(prop) { return { ...prop }; }
 
@@ -69,6 +72,12 @@ export function dealLies(painting, count, seed) {
       right[idx] = clone(prop);
       const leftIdx = idx;
       painting.props[leftIdx] = { ...props[leftIdx], type: "dot", s: 0.001, layer: 9 };
+    } else if (type === "faded") {
+      target.alpha = 0.3;
+    } else if (type === "gilded") {
+      target.halo = true;
+    } else if (type === "upended") {
+      target.upend = true;
     }
     lies.push(lie);
   });

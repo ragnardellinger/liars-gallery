@@ -1,5 +1,5 @@
 // state.js — modes, scoring and the gallery's memory. Campaign walks the
-// twelve paintings; Blitz races a 90-second clock across scenes; Daily Twin
+// twenty-four paintings; Blitz races a 90-second clock across scenes; Daily Twin
 // deals everyone the same painting; Zen removes the clock entirely.
 
 import { SCENES, BOSS, hashSeed } from "./scenes.js";

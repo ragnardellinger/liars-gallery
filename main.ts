@@ -1,6 +1,7 @@
 // Liar's Gallery — every twin painting hides its lies.
-// 12 scenes, 132 differences, a 20-lie boss canvas, 4 modes (Campaign,
-// Blitz 90s, Daily Twin, Zen), five lie types, a cracking frame, mercy ink
+// 24 scenes in 4 wings, 312 differences, a 24-lie boss canvas, 4 modes
+// (Campaign, Blitz 90s, Daily Twin, Zen), nine lie types, cracking glass,
+// mercy ink
 // and a magnifier. The playable game is the static site under game/; this
 // program hands it in by copying game/ and screenshots/ to the output
 // directory and writing dossier.json with the vendored make.fun library.
